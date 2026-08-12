@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOE Priority Setter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0c0e;
+    --bg-panel:#131518;
+    --bg-panel-raised:#191b1f;
+    --line:#2a2c30;
+    --line-soft:#1e2023;
+    --gold:#c9a24b;
+    --gold-bright:#e8c874;
+    --gold-dim:#8a7038;
+    --text:#eae7df;
+    --text-dim:#9b988f;
+    --text-faint:#6b6960;
+    --safe:#5a9c74;
+    --safe-bg:rgba(90,156,116,0.12);
+    --comp:#c9a24b;
+    --comp-bg:rgba(201,162,75,0.12);
+    --reach:#c06b4c;
+    --reach-bg:rgba(192,107,76,0.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(201,162,75,0.07), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:80px;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px;}
+
+  /* ---------- Header ---------- */
+  header{padding:64px 24px 40px;text-align:center;position:relative;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:0.22em;text-transform:uppercase;
+    color:var(--gold-dim);margin-bottom:18px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:clamp(34px,5vw,52px);
+    line-height:1.05;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic;color:var(--gold-bright);font-weight:400;}
+  .sub{color:var(--text-dim);font-size:15.5px;max-width:520px;margin:0 auto;line-height:1.6;}
+  .rule{
+    height:1px;
+    background:linear-gradient(90deg,transparent, var(--line) 20%, var(--line) 80%, transparent);
+    margin:40px 0;
+  }
+
+  /* ---------- Section shell ---------- */
+  section.step{margin-bottom:56px;}
+  .step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;}
+  .step-num{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    font-size:13px;
+    border:1px solid var(--gold-dim);
+    border-radius:100px;
+    width:26px;height:26px;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .step-title{font-family:'Fraunces',serif;font-size:22px;font-weight:500;}
+  .step-desc{color:var(--text-dim);font-size:14px;margin:6px 0 24px 38px;line-height:1.55;max-width:600px;}
+
+  /* ---------- Rank input ---------- */
+  .rank-panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px 30px;
+    display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;
+  }
+  .field{display:flex;flex-direction:column;gap:8px;}
+  .field label{font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;}
+  input[type=number]{
+    background:var(--bg-panel-raised);
+    border:1px solid var(--line);
+    color:var(--gold-bright);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:24px;
+    padding:10px 14px;
+    border-radius:8px;
+    width:150px;
+    outline:none;
+  }
+  input[type=number]:focus{border-color:var(--gold-dim);}
+  .quota-toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .quota-toggle button{
+    background:var(--bg-panel-raised);color:var(--text-dim);border:none;
+    padding:12px 18px;font-family:'Inter',sans-serif;font-size:14px;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .quota-toggle button.active{background:var(--gold-dim);color:#0b0c0e;font-weight:600;}
+  .rank-note{color:var(--text-faint);font-size:12.5px;margin-top:6px;flex-basis:100%;}
+
+  /* ---------- Ranked lists ---------- */
+  .rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .rank-item{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .rank-item .pos{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    font-size:13px;
+    width:22px;text-align:center;flex-shrink:0;
+  }
+  .rank-item .name{flex:1;}
+  .rank-item .name .main{font-size:14.5px;font-weight:500;}
+  .rank-item .name .badge{
+    display:inline-block;margin-top:4px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;color:var(--gold-dim);
+    border:1px solid var(--line-soft);
+    padding:2px 7px;border-radius:100px;
+  }
+  .rank-item .meta{font-size:12px;color:var(--text-faint);}
+  .movebtns{display:flex;flex-direction:column;gap:3px;}
+  .movebtns button{
+    background:var(--bg-panel-raised);border:1px solid var(--line);color:var(--text-dim);
+    width:26px;height:22px;border-radius:5px;cursor:pointer;font-size:11px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .12s ease;
+  }
+  .movebtns button:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold-bright);}
+  .movebtns button:disabled{opacity:0.25;cursor:default;}
+
+  /* ---------- Ladder (signature element) ---------- */
+  .ladder-wrap{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 30px 20px;
+    overflow-x:auto;
+  }
+  .ladder-caption{font-size:12.5px;color:var(--text-faint);margin-bottom:18px;line-height:1.5;}
+  .ladder-caption .you{color:var(--gold-bright);font-weight:600;}
+  svg text{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- Suggestion table ---------- */
+  .sugg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .sugg-item{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .sugg-item .pos{
+    font-family:'Fraunces',serif;
+    font-size:20px;color:var(--gold);
+    width:30px;flex-shrink:0;
+  }
+  .sugg-item .info{flex:1;min-width:0;}
+  .sugg-item .prog{font-size:15px;font-weight:600;}
+  .sugg-item .coll{font-size:12.5px;color:var(--text-dim);margin-top:2px;}
+  .sugg-item .ranks{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);margin-top:6px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:0.03em;
+    padding:5px 11px;border-radius:100px;flex-shrink:0;
+  }
+  .chip.safe{color:var(--safe);background:var(--safe-bg);border:1px solid rgba(90,156,116,0.35);}
+  .chip.comp{color:var(--comp);background:var(--comp-bg);border:1px solid rgba(201,162,75,0.35);}
+  .chip.reach{color:var(--reach);background:var(--reach-bg);border:1px solid rgba(192,107,76,0.35);}
+
+  /* ---------- Tips ---------- */
+  .tips{
+    background:var(--bg-panel);
+    border:1px solid var(--gold-dim);
+    border-radius:14px;
+    padding:28px 30px;
+  }
+  .tips h3{
+    font-family:'Fraunces',serif;font-weight:500;font-size:18px;color:var(--gold-bright);
+    margin:0 0 16px;
+  }
+  .tips ul{margin:0;padding-left:20px;}
+  .tips li{margin-bottom:12px;font-size:14px;line-height:1.6;color:var(--text);}
+  .tips li:last-child{margin-bottom:0;}
+  .tips li b{color:var(--gold-bright);font-weight:600;}
+
+  footer{text-align:center;color:var(--text-faint);font-size:12px;margin-top:50px;padding:0 24px;line-height:1.7;}
+
+  @media(max-width:600px){
+    header{padding:48px 20px 32px;}
+    .step-desc{margin-left:0;}
+    .rank-panel{padding:22px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Institute of Engineering · Constituent Campuses</div>
+  <h1>Set your <em>priority</em><br>with confidence.</h1>
+  <p class="sub">Rank your interests, see real cutoff data from last year's admission lists, and build the priority order you'll actually submit — in the order that reflects what you want, not just what feels safe.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- STEP 1 -->
+  <section class="step">
+    <div class="step-head"><div class="step-num">1</div><div class="step-title">Your rank</div></div>
+    <div class="step-desc">Enter your IOE entrance rank and admission category. This is used only to estimate your chances — it never changes your preference order.</div>
+    <div class="rank-panel">
+      <div class="field">
+        <label for="rankInput">Entrance rank</label>
+        <input type="number" id="rankInput" placeholder="e.g. 529" min="1">
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <div class="quota-toggle">
+          <button id="btnRegular" class="active">Regular</button>
+          <button id="btnFF">Full Fee</button>
+        </div>
+      </div>
+      <div class="rank-note">Open/general category only. Reserved-quota seats (female, Janajati, Dalit, etc.) follow separate, more lenient merit lists — check your campus's specific list for those.</div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step">
+    <div class="step-head"><div class="step-num">2</div><div class="step-title">Rank departments by interest</div></div>
+    <div class="step-desc">Order these from most to least interesting to you — regardless of which college offers them. Badges show where each one is actually available.</div>
+    <ul class="rank-list" id="deptList"></ul>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step">
+    <div class="step-head"><div class="step-num">3</div><div class="step-title">Rank colleges by preference</div></div>
+    <div class="step-desc">Now order the five campuses by where you'd genuinely rather study — location, hostel life, reputation, whatever matters to you.</div>
+    <ul class="rank-list" id="collegeList"></ul>
+  </section>
+
+  <!-- LADDER -->
+  <section class="step">
+    <div class="step-head"><div class="step-num">4</div><div class="step-title">Where you stand</div></div>
+    <div class="step-desc">Each mark is a college × department combination, placed at its 2082 BS first-list cutoff rank. The gold line is you.</div>
+    <div class="ladder-wrap">
+      <div class="ladder-caption">Lower rank number = more competitive. Positions left of <span class="you">your line</span> were comfortably filled last year; positions right of it went in later admission rounds, if at all.</div>
+      <div id="ladderSvgHolder"></div>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="step">
+    <div class="step-head"><div class="step-num">5</div><div class="step-title">Your suggested priority list</div></div>
+    <div class="step-desc">Built from your two rankings above, department weighted first. Reorder freely — this is a starting point, not a verdict.</div>
+    <ul class="sugg-list" id="suggList"></ul>
+  </section>
+
+  <!-- TIPS -->
+  <div class="tips">
+    <h3>Before you submit</h3>
+    <ul>
+      <li><b>Rank your true first choice first — always.</b> IOE fills your list top-down and locks your seat at the first match. Ordering by "safety" instead of preference can permanently rule out a college you actually wanted, even if your rank was good enough.</li>
+      <li><b>A close cutoff isn't a closed door.</b> Ranks marked "Competitive" here often clear in the 2nd, 3rd, or 4th admission list as higher-ranked students take other seats. Don't drop a program from your list just because list 1 looks tight.</li>
+      <li><b>Cutoffs move every year.</b> The numbers on this page are from 2082 BS first lists. Treat them as a reference point, not a guarantee — always cross-check the current year's official notice before finalizing.</li>
+      <li><b>Reserved quota changes everything.</b> If you qualify for a reserved category, get that year's quota-specific cutoff from the campus directly — it can be dramatically more lenient than the open list shown here.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Cutoff data: 2082 BS first admission lists (open/general, Pulchowk · Thapathali · WRC · ERC · Chitwan). Not an official IOE tool — verify against current-year notices before submitting your real priority list.
+  </footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const COLLEGES = {
+  pulchowk:  { name:"Pulchowk Campus",       loc:"Lalitpur", programs:{
+    computer:{r:27,ff:179}, civil:{r:318,ff:787}, bei:{r:84,ff:330}, electrical:{r:370,ff:1009},
+    architecture:{r:1270,ff:2114}, mechanical:{r:334,ff:943}, aerospace:{r:386,ff:1670}, chemical:{r:841,ff:2637}
+  }},
+  thapathali:{ name:"Thapathali Campus",     loc:"Kathmandu", programs:{
+    computer:{r:75,ff:273}, civil:{r:387,ff:1200}, bei:{r:224,ff:718},
+    architecture:{r:1018,ff:2581}, mechanical:{r:463,ff:1860}, industrial:{r:1665,ff:4724}, automobile:{r:1096,ff:4706}
+  }},
+  wrc:       { name:"Paschimanchal Campus (WRC)", loc:"Pokhara", programs:{
+    computer:{r:164,ff:647}, civil:{r:693,ff:2448}, bei:{r:408,ff:1703}, electrical:{r:697,ff:2988},
+    mechanical:{r:916,ff:3378}, geomatics:{r:1291,ff:4020}
+  }},
+  erc:       { name:"Purwanchal Campus (ERC)", loc:"Dharan", programs:{
+    computer:{r:384,ff:1598}, civil:{r:1017,ff:3821}, bei:{r:942,ff:3184}, electrical:{r:1258,ff:4595},
+    architecture:{r:3321,ff:6563}, mechanical:{r:1592,ff:4953}, agriculture:{r:3003,ff:6546}
+  }},
+  chitwan:   { name:"Chitwan Engineering Campus", loc:"Chitwan", programs:{
+    architecture:{r:2339,ff:null}
+  }}
+};
+const COLLEGE_ORDER_DEFAULT = ['pulchowk','thapathali','wrc','erc','chitwan'];
+
+const DEPARTMENTS = [
+  {id:'computer',     name:'Computer Engineering',   badge:'Not at Chitwan'},
+  {id:'civil',        name:'Civil Engineering',      badge:'Not at Chitwan'},
+  {id:'bei',          name:'Electronics, Comm. & Info', badge:'Not at Chitwan'},
+  {id:'electrical',   name:'Electrical Engineering', badge:'Pulchowk · WRC · ERC only'},
+  {id:'architecture', name:'Architecture',           badge:'Not at WRC'},
+  {id:'mechanical',   name:'Mechanical Engineering', badge:'Not at Chitwan'},
+  {id:'aerospace',    name:'Aerospace Engineering',  badge:'Pulchowk only'},
+  {id:'chemical',     name:'Chemical Engineering',   badge:'Pulchowk only'},
+  {id:'industrial',   name:'Industrial Engineering', badge:'Thapathali only'},
+  {id:'automobile',   name:'Automobile Engineering', badge:'Thapathali only'},
+  {id:'geomatics',    name:'Geomatics Engineering',  badge:'WRC only'},
+  {id:'agriculture',  name:'Agriculture Engineering',badge:'ERC only'}
+];
+const DEPT_ORDER_DEFAULT = DEPARTMENTS.map(d=>d.id);
+
+/* ---------------- STATE ---------------- */
+let state = {
+  rank: null,
+  quota: 'r', // 'r' | 'ff'
+  deptOrder: [...DEPT_ORDER_DEFAULT],
+  collegeOrder: [...COLLEGE_ORDER_DEFAULT],
+  suggOrder: null // computed on demand, then user can reorder
+};
+
+/* ---------------- HELPERS ---------------- */
+function deptName(id){ return DEPARTMENTS.find(d=>d.id===id).name; }
+function collegeName(id){ return COLLEGES[id].name; }
+
+function validPairs(){
+  const pairs = [];
+  for(const cId of Object.keys(COLLEGES)){
+    for(const pId of Object.keys(COLLEGES[cId].programs)){
+      pairs.push({college:cId, dept:pId});
+    }
+  }
+  return pairs;
+}
+
+function chanceFor(cutoff){
+  if(state.rank == null || !cutoff) return null;
+  const r = state.rank;
+  if(r <= cutoff*0.6) return 'safe';
+  if(r <= cutoff*1.15) return 'comp';
+  return 'reach';
+}
+const CHANCE_LABEL = {safe:'Safe', comp:'Competitive', reach:'Reach'};
+
+/* ---------------- RENDER: rank lists ---------------- */
+function renderList(containerId, order, nameFn, badgeFn, onMove){
+  const ul = document.getElementById(containerId);
+  ul.innerHTML = '';
+  order.forEach((id, i)=>{
+    const li = document.createElement('li');
+    li.className = 'rank-item';
+    const badge = badgeFn ? badgeFn(id) : null;
+    li.innerHTML = `
+      <div class="pos">${i+1}</div>
+      <div class="name">
+        <div class="main">${nameFn(id)}</div>
+        ${badge ? `<span class="badge">${badge}</span>` : ''}
+      </div>
+      <div class="movebtns">
+        <button data-dir="-1" ${i===0?'disabled':''}>&#9650;</button>
+        <button data-dir="1" ${i===order.length-1?'disabled':''}>&#9660;</button>
+      </div>
+    `;
+    li.querySelectorAll('.movebtns button').forEach(btn=>{
+      btn.addEventListener('click', ()=> onMove(i, parseInt(btn.dataset.dir)));
+    });
+    ul.appendChild(li);
+  });
+}
+
+function moveInArray(arr, i, dir){
+  const j = i + dir;
+  if(j < 0 || j >= arr.length) return arr;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  return arr;
+}
+
+function renderDeptList(){
+  renderList('deptList', state.deptOrder, deptName,
+    id => DEPARTMENTS.find(d=>d.id===id).badge,
+    (i,dir)=>{ moveInArray(state.deptOrder,i,dir); state.suggOrder=null; renderDeptList(); renderSuggestions(); }
+  );
+}
+function renderCollegeList(){
+  renderList('collegeList', state.collegeOrder, collegeName,
+    id => COLLEGES[id].loc,
+    (i,dir)=>{ moveInArray(state.collegeOrder,i,dir); state.suggOrder=null; renderCollegeList(); renderSuggestions(); }
+  );
+}
+
+/* ---------------- SUGGESTIONS ---------------- */
+function computeSuggestionOrder(){
+  const deptRank = {}; state.deptOrder.forEach((id,i)=>deptRank[id]=i);
+  const collRank = {}; state.collegeOrder.forEach((id,i)=>collRank[id]=i);
+  const pairs = validPairs().map(p=>({
+    ...p,
+    score: deptRank[p.dept]*10 + collRank[p.college]
+  }));
+  pairs.sort((a,b)=>a.score-b.score);
+  return pairs.map(p=>`${p.college}::${p.dept}`);
+}
+
+function renderSuggestions(){
+  if(!state.suggOrder) state.suggOrder = computeSuggestionOrder();
+  const ul = document.getElementById('suggList');
+  ul.innerHTML = '';
+  state.suggOrder.forEach((key, i)=>{
+    const [cId, pId] = key.split('::');
+    const prog = COLLEGES[cId].programs[pId];
+    const cutoff = state.quota==='r' ? prog.r : prog.ff;
+    const chance = chanceFor(cutoff);
+    const li = document.createElement('li');
+    li.className = 'sugg-item';
+    let chipHtml = '';
+    if(chance) chipHtml = `<span class="chip ${chance}">${CHANCE_LABEL[chance]}</span>`;
+    else if(cutoff==null) chipHtml = `<span class="chip comp">No data</span>`;
+    li.innerHTML = `
+      <div class="pos">${i+1}</div>
+      <div class="info">
+        <div class="prog">${deptName(pId)}</div>
+        <div class="coll">${collegeName(cId)} · ${COLLEGES[cId].loc}</div>
+        <div class="ranks">${cutoff ? (state.quota==='r'?'Regular':'Full Fee')+' cutoff (2082): #'+cutoff : 'cutoff not published'}</div>
+      </div>
+      ${chipHtml}
+      <div class="movebtns">
+        <button data-dir="-1" ${i===0?'disabled':''}>&#9650;</button>
+        <button data-dir="1" ${i===state.suggOrder.length-1?'disabled':''}>&#9660;</button>
+      </div>
+    `;
+    li.querySelectorAll('.movebtns button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        moveInArray(state.suggOrder, i, parseInt(btn.dataset.dir));
+        renderSuggestions();
+      });
+    });
+    ul.appendChild(li);
+  });
+  renderLadder();
+}
+
+/* ---------------- LADDER (signature viz) ---------------- */
+function renderLadder(){
+  const holder = document.getElementById('ladderSvgHolder');
+  const pairs = validPairs().map(p=>{
+    const prog = COLLEGES[p.college].programs[p.dept];
+    const cutoff = state.quota==='r' ? prog.r : prog.ff;
+    return {...p, cutoff};
+  }).filter(p=>p.cutoff);
+
+  const maxRank = Math.max(...pairs.map(p=>p.cutoff), state.rank||0, 100);
+  const W = 840, H = 46 + pairs.length*30 + 20;
+  const padL = 230, padR = 60;
+  const scaleX = v => padL + (Math.log(v+1)/Math.log(maxRank+1)) * (W-padL-padR);
+
+  const sorted = [...pairs].sort((a,b)=>a.cutoff-b.cutoff);
+
+  let rows = '';
+  sorted.forEach((p,i)=>{
+    const y = 40 + i*30;
+    const x = scaleX(p.cutoff);
+    const chance = chanceFor(p.cutoff);
+    const dotColor = chance==='safe' ? '#5a9c74' : chance==='reach' ? '#c06b4c' : '#c9a24b';
+    rows += `
+      <line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#1e2023" stroke-width="1"/>
+      <text x="${padL-14}" y="${y+4}" text-anchor="end" font-size="11" fill="#9b988f">${deptName(p.dept)} · ${COLLEGES[p.college].loc}</text>
+      <circle cx="${x}" cy="${y}" r="4.5" fill="${dotColor}"/>
+      <text x="${x}" y="${y-9}" text-anchor="middle" font-size="10" fill="#6b6960">#${p.cutoff}</text>
+    `;
+  });
+
+  let youLine = '';
+  if(state.rank){
+    const xYou = scaleX(state.rank);
+    youLine = `
+      <line x1="${xYou}" y1="18" x2="${xYou}" y2="${40+sorted.length*30-16}" stroke="#e8c874" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="${xYou}" y="14" text-anchor="middle" font-size="11" fill="#e8c874" font-weight="600">YOU · #${state.rank}</text>
+    `;
+  }
+
+  holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px;display:block;">${rows}${youLine}</svg>`;
+}
+
+/* ---------------- INPUT WIRING ---------------- */
+document.getElementById('rankInput').addEventListener('input', e=>{
+  const v = parseInt(e.target.value);
+  state.rank = isNaN(v) ? null : v;
+  renderSuggestions();
+});
+document.getElementById('btnRegular').addEventListener('click', ()=>setQuota('r'));
+document.getElementById('btnFF').addEventListener('click', ()=>setQuota('ff'));
+function setQuota(q){
+  state.quota = q;
+  document.getElementById('btnRegular').classList.toggle('active', q==='r');
+  document.getElementById('btnFF').classList.toggle('active', q==='ff');
+  renderSuggestions();
+}
+
+/* ---------------- INIT ---------------- */
+renderDeptList();
+renderCollegeList();
+renderSuggestions();
+</script>
+</body>
+</html>
