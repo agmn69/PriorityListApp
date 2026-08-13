@@ -357,9 +357,9 @@ function chanceFor(cutoff){
   const r = state.rank;
   if(r <= cutoff*0.6) return 'safe';
   if(r <= cutoff*1.15) return 'comp';
-  return 'reach';
+  return 'tough';
 }
-const CHANCE_LABEL = {safe:'Safe', comp:'Competitive', reach:'Reach'};
+const CHANCE_LABEL = {safe:'Safe', comp:'Competitive', tough:'Tough'};
 
 /* ---------------- RENDER: rank lists ---------------- */
 function renderList(containerId, order, nameFn, badgeFn, onMove){
